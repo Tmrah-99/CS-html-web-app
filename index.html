@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Dalil Prototype Website</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--fg:#182c57;--mut:#66728a;--line:#dde3ef;--blue:#2f5ba8;--navy:#182c57;--soft:#eaf0fc;--gray:#eef1f6;--amb:#8a5a00;--ambs:#fff3d6;--amber:#edb14a;color-scheme:light}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,sans-serif;padding:16px}
+#app{max-width:400px;margin:auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;justify-content:space-between;color:var(--blue);font-weight:700}
+h1{font-size:25px;line-height:1.2;margin:0}h2{font-size:20px;margin:0}p{margin:0}
+.m{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;display:flex;flex-direction:column;gap:10px}
+.tag{align-self:flex-start;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700;background:var(--soft);color:var(--blue)}
+.warn{background:var(--ambs);color:var(--amb)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats b{display:block;font-size:22px}.stats small{display:block;color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:600 14px inherit;font-family:inherit;border:0;border-radius:12px;padding:11px 16px;min-height:44px;background:var(--gray);color:#182c57;cursor:pointer}
+button.p{background:var(--blue);color:#fff}button.n{background:#182c57;color:#fff}
+button:focus-visible{outline:3px solid var(--amber)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}nav button{background:none;color:var(--mut);padding:8px 2px}nav button[aria-current=true]{color:var(--blue);box-shadow:inset 0 -3px var(--blue)}
+.hall{border-radius:12px;padding:14px;min-height:120px;border:2px solid var(--blue);background:var(--soft)}
+.busy{border-color:var(--amber);background:repeating-linear-gradient(45deg,var(--ambs) 0 8px,#fff 8px 12px)}
+input[type=range]{width:100%;accent-color:var(--blue)}
+label{display:flex;justify-content:space-between;gap:10px;align-items:center}
+input[type=checkbox]{width:22px;height:22px}
+#badgebox{max-width:400px;margin:14px auto 0;border:2px solid var(--navy)}#led{height:14px;border-radius:8px;background:var(--blue)}#led.amber{background:var(--amber)}
+</style>
+<div id="app"></div>
+<section class="card" id="badgebox" aria-live="polite"><h2>Smart Lanyard Badge (simulated)</h2><div id="led"></div><p id="btxt"></p><p class="m" id="voice"></p><div class="row"><button id="side">Badge button: press = acknowledge, twice = undo</button><button id="mute">Mute badge and voice</button></div></section>
+<script>
+const fresh=()=>({s:'consent',hold:true,stay:25,anon:false,mute:false,cue:'',msg:'',route:'',report:'',loc:true,noise:true,paused:false,deleted:false});
+let S=fresh();
+const b=(go,t,c='')=>`<button class="${c}" data-go="${go}">${t}</button>`;
+const tag=(t,c='')=>`<span class="tag ${c}">${t}</span>`;
+const card=h=>`<div class="card">${h}</div>`;
+const head=(t,sub)=>`<header><span>DALIL</span><span class="tag">SIMULATED VENUE</span></header><div><h1>${t}</h1><p class="m">${sub}</p></div>`;
+const stats=a=>`<div class="stats">${a.map(([k,v,n])=>`<div><small>${k}</small><b>${v}</b><small>${n}</small></div>`).join('')}</div>`;
+const halls=()=>`<strong>Hall 2 · Robotics Pavilion</strong>${stats([['DENSITY','89%','4.1 people/m²'],['WAIT','22 min','Current'],['NOISE','83 dB','Above limit']])}<strong>Hall 3 · Cloud &amp; Edge</strong>${stats([['DENSITY','28%','Lower crowd'],['WAIT','2 min','Current'],['NOISE','58 dB','Quieter']])}`;
+const choices=()=>`<div class="row">${b('accept','Accept','p')}${b('modify','Modify','n')}${b('reject','Reject')}</div>`;
+const nav=c=>`<nav>${[['home','Home'],['map','Map'],['plan','My plan'],['settings','Profile']].map(([k,t])=>`<button data-go="${k}" aria-current="${k===c}">${t}</button>`).join('')}</nav>`;
+const hold=()=>card(S.hold?`<p>A reversible 30-minute virtual queue hold is reserved for the Robotics Pavilion.</p>${b('undo','Undo queue hold')}`:'<p>Queue hold cancelled.</p>');
+const V={
+consent:()=>head('Before you start','Choose what Dalil may sense.')+card(`<label>Location sensing<input type="checkbox" data-set="loc" ${S.loc?'checked':''}></label><label>Noise level only, no audio recorded<input type="checkbox" data-set="noise" ${S.noise?'checked':''}></label><label>Local anonymous mode<input type="checkbox" data-set="anon" ${S.anon?'checked':''}></label>${b('home','Save and continue','p')}`),
+home:()=>head('Good afternoon, Tariq','Riyadh Expo Center')+`<div class="row">${tag('BADGE CONNECTED')}${tag('2 KEYNOTES TODAY')}</div>`+(S.msg?card(`<strong>${S.msg}</strong>`):card(`${tag('SUGGESTED · 4:15 PM','warn')}<h2>Visit Hall 3 first</h2><p class="m">Hall 2 is crowded and noisy. Hall 3 is quieter and only 60 m away.</p>${halls()}${choices()}${b('detail','Why this suggestion?')}`))+card(`<h2>Next steps</h2>${b('quiet','Simulate: during keynote (5:00 PM)')}${b('alert','Simulate: keynote ends (5:45 PM)')}${b('badge','View badge cues')}${b('restart','Restart for next participant')}`)+nav('home'),
+quiet:()=>head('During your keynote','Silent logging · 5:00 PM')+card(`${tag('NO ALERT')}<h2>Dalil is staying quiet</h2><p>Crowd changes are minor (under 50% capacity), so Dalil only records them and updates the map. No notification, vibration or voice.</p>${b('home','Back')}`),
+detail:()=>head('A quieter route is available','Scenario 1 · Proactive booth swap')+tag('HIGH CONFIDENCE · 94%')+card(`<h2>Visit Cloud &amp; Edge Booth first</h2><p class="m">Hall 2 is crowded and above your preferred noise level. Hall 3 is quieter.</p>${halls()}<p class="m">Hall 3 is 60 m away. Your Robotics Pavilion visit remains saved.</p>${choices()}`)+hold()+'<p class="m">Badge cue: gentle double pulse and amber / blue light.</p>'+nav('home'),
+modify:()=>head('Make the plan yours','Scenario 1 · Change the recommendation')+card(`<h2>Cloud &amp; Edge Booth</h2><p class="m">Hall 3 · Your first stop</p>${tag('YOUR DURATION · <span id="d">'+S.stay+'</span> MIN')}<input type="range" min="5" max="30" step="5" value="${S.stay}" aria-label="Visit length in minutes"><h2>AI Robotics Pavilion</h2><p class="m">Hall 2 · Return at 4:40 PM</p>${b('confirm','Confirm modified plan','p')}${b('home','Back')}<p class="m">Your original plan stays active until you confirm.</p>`),
+map:()=>head('Explore the venue','Crowd conditions are shown with labels and patterns.')+card(`<div class="row"><div class="hall busy" style="flex:1"><h2>HALL 2</h2><p>Robotics Pavilion</p><strong>89% · CROWDED</strong></div><div class="hall" style="flex:1"><h2>HALL 3</h2><p>Cloud &amp; Edge Booth</p><strong>28% · CLEAR</strong></div></div><p>Main corridor → 60 m</p>`)+card('<p>Striped amber: crowded</p><p>Plain blue: clear</p>')+(S.route?card(`<strong>Your route: ${S.route}</strong>${S.report?`<p>${S.report}</p>`:''}`):'')+nav('map'),
+plan:()=>head('My plan','You approve every change.')+card((S.msg.includes('Updated')?`<p><b>4:15 PM</b> Cloud &amp; Edge Booth (${S.stay} min)</p><p><b>4:40 PM</b> AI Robotics Pavilion</p>`:'<p><b>4:15 PM</b> AI Robotics Pavilion</p><p><b>Then</b> Cloud &amp; Edge Booth</p>')+'<p><b>5:00 PM</b> Keynote</p>')+hold()+nav('plan'),
+settings:()=>head('Your context settings','See what Dalil senses and choose what is active.')+card(`<label>Location sensing<input type="checkbox" data-set="loc" ${S.loc?'checked':''}></label><label>Crowd and noise sensing<input type="checkbox" data-set="noise" ${S.noise?'checked':''}></label><label>Local anonymous mode<input type="checkbox" data-set="anon" ${S.anon?'checked':''}></label><p class="m">Personal noise preference: maximum 80 dB</p>`)+card(`<p class="m">Only anonymous venue sensor data is used. Accessible cues: blue and amber patterns.</p>${b('pause',S.paused?'Resume context sensing':'Pause context sensing')}${S.deleted?'<p>Local history deleted.</p>':b('del','Delete my history')}`)+nav('settings'),
+badge:()=>head('Your wearable companion','Badge responses are shown visually.')+card(`${tag('CONNECTED')}<p>One press: acknowledge cue</p><p>Double press: undo last reversible action</p>`)+card(`${tag('CALM BLUE')}<p class="m">Peripheral ambient cue</p>${tag('PULSING AMBER','warn')}<p class="m">Double haptic pulse</p>${tag('DIRECTIONAL','warn')}<p class="m">Haptic and earbud voice</p>`)+b('home','Back'),
+alert:()=>head('Crowding ahead','Scenario 2 · Keynote exit bottleneck')+tag('SAFETY ALERT · HIGH URGENCY','warn')+card(`<h2>Choose a clearer exit</h2><p class="m">A large crowd is moving toward the South Exit. Your walking speed has dropped.</p>${stats([['WALK SPEED','0.3 m/s','Very slow'],['DENSITY','>4.5 /m²','Crowded'],['NOISE','86 dB','High']])}${tag('RECOMMENDED · WEST CONCOURSE')}<p class="m">+3 min walking · 30% density · 61 dB</p><div class="row">${b('west','Accept West','p')}${b('unsure','Modify','n')}${b('unsure','Reject')}</div>`)+card(`${tag('DIRECTIONAL HAPTIC','warn')}<p class="m">Badge: rhythmic directional taps. Earbud: “High congestion ahead at South Exit; quieter West Concourse route available.”</p>`),
+unsure:()=>head('One route is unverified','Dalil makes sensor uncertainty visible.')+tag('LOW CONFIDENCE · 52%','warn')+card(`<h2>Passage B status is unverified</h2><p class="m">UWB beacon B4 is occluded, so Dalil cannot confirm whether Service Passage B is clear.</p><p>West Concourse: +3 min, 30% density, 61 dB.</p>${b('west','Use verified West route','p')}`)+card(`<p class="m">You can use your own observation to correct the map.</p><div class="row">${b('clear','Door Open / Clear','p')}${b('crowded','Report crowded')}</div>`),
+over:()=>head('You are in control','Scenario 2 · Override the uncertain reading')+card(`${tag('USER OVERRIDE')}<h2>Passage B selected</h2><p class="m">You reported that the doors are open. Sensor confidence remains low.</p>${b('passb','Confirm Passage B','p')}${b('west','Return to West Concourse')}`)
+};
+const $=i=>document.getElementById(i);
+let last='',press=0;
+function badge(){
+ const a=S.s==='alert',w=S.s==='detail'||(S.s==='home'&&!S.msg);
+ $('badgebox').hidden=S.s==='consent';
+ $('led').className=!S.mute&&!S.cue&&(a||w)?'amber':'';
+ $('btxt').textContent=S.mute?'Muted.':S.cue||(a?'Rhythmic directional taps (shown as text) and earbud voice.':w?'Gentle double pulse, amber light: crowded hall ahead.':'Calm blue: no alert.');
+ $('mute').textContent=S.mute?'Unmute':'Mute badge and voice';
+ const line='High congestion ahead at South Exit; quieter West Concourse route available';
+ $('voice').textContent=a&&!S.mute?'Earbud voice: "'+line+'"':'';
+ if(S.s!==last||S.mute){try{speechSynthesis.cancel();if(a&&!S.mute){speechSynthesis.speak(new SpeechSynthesisUtterance(line));navigator.vibrate&&navigator.vibrate([200,100,200])}}catch(e){}}
+ if(S.s!==last){last=S.s}
+}
+function draw(){const moved=S.s!==last;if(moved)S.cue='';$('app').innerHTML=V[S.s]();badge();if(moved)scrollTo(0,0)}
+$('side').onclick=()=>{const n=Date.now();if(n-press<500&&S.hold){S.hold=false;S.cue='Queue hold undone.'}else S.cue='Cue acknowledged.';press=n;draw()};
+$('mute').onclick=()=>{S.mute=!S.mute;draw()};
+const A={
+accept(){S.msg='Updated plan: Hall 3 first.';S.stay=25;S.s='plan'},
+confirm(){S.msg='Updated plan: Hall 3 first.';S.s='plan'},
+reject(){S.msg='Suggestion rejected. Your plan is unchanged.';S.s='plan'},
+undo(){S.hold=false},pause(){S.paused=!S.paused;S.loc=S.noise=!S.paused},del(){S.deleted=true},
+west(){S.route='West Concourse';S.report='';S.s='map'},
+clear(){S.report='You reported Passage B: door open / clear.';S.s='over'},
+crowded(){S.report='You reported Passage B: crowded.';S.route='West Concourse';S.s='map'},
+passb(){S.route='Service Passage B';S.s='map'},
+restart(){S=fresh()}
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(!t)return;const g=t.dataset.go;A[g]?A[g]():S.s=g;draw()});
+document.addEventListener('input',e=>{if(e.target.type==='range'){S.stay=+e.target.value;document.getElementById('d').textContent=S.stay}if(e.target.dataset.set)S[e.target.dataset.set]=e.target.checked});
+draw();
+</script>
+
+</body></html>
